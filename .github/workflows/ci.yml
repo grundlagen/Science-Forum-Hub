@@ -13,10 +13,16 @@ jobs:
         with:
           node-version: 24
       - name: Install pnpm
-        run: npm install -g pnpm@latest
+        run: npm install -g pnpm@10.33.3
       - name: Install deps
-        run: pnpm install
+        run: pnpm install --frozen-lockfile
       - name: Typecheck
         run: pnpm run typecheck --if-present
+      - name: Test SciVet AI policy
+        run: pnpm --filter @workspace/api-server test
       - name: Build
+        env:
+          PORT: "3000"
+          BASE_PATH: /
+          NODE_ENV: production
         run: pnpm run build --if-present
