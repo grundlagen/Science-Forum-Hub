@@ -1,12 +1,19 @@
-import { openai } from "@workspace/integrations-openai-ai-server";
 import type {
   RigorReportJson,
   AiSurveyJson,
   AiSurveyPassJson,
 } from "@workspace/db";
 import { logger } from "./logger";
+import { aiAnalysisEnabled } from "./aiPolicy";
 
 export const AI_MODEL = "gpt-5.4";
+
+async function aiClient() {
+  if (!aiAnalysisEnabled()) throw new Error("AI analysis is disabled");
+  // An AI-disabled deployment does not need or initialize provider credentials.
+  const { openai } = await import("@workspace/integrations-openai-ai-server");
+  return openai;
+}
 
 const PERSONAS: { name: string; brief: string }[] = [
   { name: "The Skeptic", brief: "rigorously interrogates assumptions and demands evidence" },
@@ -72,6 +79,7 @@ export async function generateRigorReport(p: PaperPayload): Promise<RigorReportJ
 Submission:
 ${paperPrompt(p)}`;
 
+  const openai = await aiClient();
   const completion = await openai.chat.completions.create({
     model: AI_MODEL,
     max_completion_tokens: 8192,
@@ -124,6 +132,7 @@ async function singlePersona(p: PaperPayload, persona: { name: string; brief: st
 
 Submission:
 ${paperPrompt(p)}`;
+  const openai = await aiClient();
   const completion = await openai.chat.completions.create({
     model: AI_MODEL,
     max_completion_tokens: 1024,

@@ -86,7 +86,7 @@ export default function PaperEdit() {
 
     updatePaper.mutate({ id: paperId, data: payload }, {
       onSuccess: () => {
-        toast.success("Paper updated successfully! AI Rigor check is running.");
+        toast.success("Paper revision saved.");
         queryClient.invalidateQueries({ queryKey: getGetPaperQueryKey(paperId) });
         setLocation(`/papers/${paperId}`);
       },

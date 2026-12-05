@@ -27,6 +27,7 @@ import {
 } from "../lib/paperHelpers";
 import { getOrCreateProfile, profileToPublic } from "../lib/profiles";
 import { generateAiBundle, AI_MODEL } from "../lib/ai";
+import { aiAnalysisEnabled, runAutomatedAiAnalysis } from "../lib/aiPolicy";
 
 const router: IRouter = Router();
 
@@ -89,8 +90,8 @@ router.post("/papers", requireAuth, async (req, res): Promise<void> => {
 
   res.status(201).json(created);
 
-  // Fire-and-forget AI generation
-  void (async () => {
+  // Fire-and-forget AI generation only when explicitly enabled.
+  runAutomatedAiAnalysis(async () => {
     try {
       const bundle = await generateAiBundle({
         title: created.title,
@@ -119,7 +120,7 @@ router.post("/papers", requireAuth, async (req, res): Promise<void> => {
     } catch (err) {
       req.log.error({ err, paperId: created.id }, "background AI generation failed");
     }
-  })();
+  });
 });
 
 router.get("/papers/:id", async (req, res): Promise<void> => {
@@ -197,7 +198,7 @@ router.patch("/papers/:id", requireAuth, async (req, res): Promise<void> => {
 
   res.json(updated);
 
-  void (async () => {
+  runAutomatedAiAnalysis(async () => {
     try {
       const bundle = await generateAiBundle({
         title: updated.title,
@@ -226,7 +227,7 @@ router.patch("/papers/:id", requireAuth, async (req, res): Promise<void> => {
     } catch (err) {
       req.log.error({ err, paperId: updated.id }, "background AI rerun failed");
     }
-  })();
+  });
 });
 
 router.get("/papers/:id/revisions", async (req, res): Promise<void> => {
@@ -244,6 +245,11 @@ router.get("/papers/:id/revisions", async (req, res): Promise<void> => {
 });
 
 router.post("/papers/:id/rerun-ai", requireAuth, async (req, res): Promise<void> => {
+  if (!aiAnalysisEnabled()) {
+    res.status(503).json({ error: "AI analysis is disabled" });
+    return;
+  }
+
   const params = RerunPaperAiParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });

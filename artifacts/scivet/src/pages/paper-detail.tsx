@@ -246,6 +246,14 @@ export default function PaperDetail() {
             </div>
 
             {/* AI Rigor Report */}
+            {!rigorReport && (
+              <div className="bg-card border rounded-xl p-6 shadow-sm">
+                <h4 className="font-bold mb-2">AI analysis</h4>
+                <p className="text-sm text-muted-foreground">
+                  No AI report is available for this paper.
+                </p>
+              </div>
+            )}
             {rigorReport && (
               <div className="bg-card border rounded-xl p-6 shadow-sm">
                 <div className="flex items-center justify-between mb-4">
